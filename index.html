@@ -19,6 +19,7 @@ h1{font-size:22px;margin:8px 0}.ar{direction:rtl;text-align:right;color:var(--mu
 .bar{height:6px;background:var(--bd);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
 .top{display:flex;justify-content:space-between;color:var(--mut);font-size:14px;margin-bottom:8px}
 .s{background:transparent;color:var(--pri);border:1.5px solid var(--pri);border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer;margin:10px 6px 0 0}
+.s:disabled{opacity:.4;cursor:default}
 .big{font-size:44px;font-weight:700;color:var(--pri)}
 </style></head><body><div class="w"><div id="app"></div></div>
 <script>
@@ -83,28 +84,30 @@ const Q=[
 ["One example of taking-turns MAC protocols is ___.","أحد أمثلة بروتوكولات MAC بالتناوب هو ___.","Polling;CSMA;CSMA/CD;TDMA",0],
 ["___ occurs if a node receives two or more signals at the same time.","___ يحدث إذا استقبلت العقدة إشارتين أو أكثر في الوقت نفسه.","Attraction;Collision;Opposite;Distortion",1]
 ];
-const app=document.getElementById('app');let order,i,score,locked,wrong;
+const app=document.getElementById('app');let order,i,score,locked,wrong,ans;
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a}
 function home(){app.innerHTML=`<div class="c"><h1>Computer Networks Quiz</h1><div class="ar">اختبار الشبكات – اختيار من متعدد</div>
 <p>Number of questions: <b>${Q.length}</b></p><p class="ar">عدد الأسئلة: <b>${Q.length}</b></p>
 <button class="b" onclick="start(false)">Start | ابدأ</button> <button class="b" onclick="start(true)">Shuffle | ترتيب عشوائي</button></div>`}
-function start(sh){order=Q.map((_,k)=>k);if(sh)order=shuffle(order);i=0;score=0;wrong=0;show()}
-function show(){locked=false;const q=Q[order[i]];
+function start(sh){order=Q.map((_,k)=>k);if(sh)order=shuffle(order);i=0;score=0;wrong=0;ans={};show()}
+function show(){const q=Q[order[i]];const done=ans[i]!==undefined;locked=done;
 const opts=q[2].split(';').map((o,k)=>{let[e,a]=o.split('|');if(a===undefined)a=T[e]||'';return{e,a,k}});
 app.innerHTML=`<div class="top"><span>Question ${i+1} / ${Q.length}</span><span>Score: ${score}</span></div><div class="bar"><i style="width:${i/Q.length*100}%"></i></div>
 <div><button class="s" onclick="start(false)">↻ Restart | إعادة</button><button class="s" onclick="start(true)">🔀 Restart shuffled | إعادة عشوائية</button><button class="s" onclick="home()">⌂ Home | الرئيسية</button></div>
 <div class="c"><div class="q">${i+1}. ${esc(q[0])}</div><div class="qa ar">${esc(q[1])}</div>
 ${opts.map(o=>`<button class="o" data-k="${o.k}">${String.fromCharCode(65+o.k)}. ${esc(o.e)}${o.a?`<small>${esc(o.a)}</small>`:''}</button>`).join('')}
-<div id="nx"></div></div>`;
-app.querySelectorAll('.o').forEach(b=>b.onclick=()=>pick(+b.dataset.k))}
-function pick(k){if(locked)return;locked=true;const ans=Q[order[i]][3];const bs=app.querySelectorAll('.o');
-if(k===ans)score++;else{wrong++;bs[k].classList.add('no')}bs[ans].classList.add('ok');
-document.getElementById('nx').innerHTML=`<button class="b" onclick="next()">${i+1<Q.length?'Next | التالي':'Finish | إنهاء'}</button>`}
-function next(){i++;i<Q.length?show():end()}
+<div style="display:flex;justify-content:space-between;margin-top:16px"><button class="s" onclick="go(-1)" ${i==0?'disabled':''}>← Previous | السابق</button><button class="s" onclick="go(1)">${i+1<Q.length?'Next | التالي →':'Finish | إنهاء ✓'}</button></div></div>`;
+app.querySelectorAll('.o').forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+if(done){const c=q[3],bs=app.querySelectorAll('.o');bs[c].classList.add('ok');if(ans[i]!==c)bs[ans[i]].classList.add('no')}}
+function pick(k){if(locked)return;locked=true;ans[i]=k;const cor=Q[order[i]][3];const bs=app.querySelectorAll('.o');
+if(k===cor)score++;else{wrong++;bs[k].classList.add('no')}bs[cor].classList.add('ok');
+void `<button class="b" onclick="next()">${i+1<Q.length?'Next | التالي':'Finish | إنهاء'}</button>`}
+function go(d){const n=i+d;if(n<0)return;if(n>=Q.length){end();return}i=n;show()}
+document.addEventListener('keydown',e=>{if(!ans||!document.querySelector('.o'))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
 function end(){const p=Math.round(score/Q.length*100);
 app.innerHTML=`<div class="c" style="text-align:center"><h1>Result | النتيجة</h1><div class="big">${score} / ${Q.length}</div><p>${p}%</p>
-<p>Correct: ${score} &nbsp;•&nbsp; Wrong: ${wrong}</p><p class="ar" style="text-align:center">صحيحة: ${score} • خاطئة: ${wrong}</p>
+<p>Correct: ${score} &nbsp;•&nbsp; Wrong: ${wrong} &nbsp;•&nbsp; Skipped: ${Q.length-score-wrong}</p><p class="ar" style="text-align:center">صحيحة: ${score} • خاطئة: ${wrong} • متروكة: ${Q.length-score-wrong}</p>
 <button class="b" onclick="start(false)">Retry | إعادة الاختبار</button> <button class="b" onclick="start(true)">Retry shuffled | إعادة عشوائية</button></div>`}
 home();
 </script></body></html>
